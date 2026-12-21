@@ -60,6 +60,8 @@ body.anim button.big,body.anim button.nav{opacity:.5}
 .srow{flex-wrap:nowrap;align-items:center}.srow .hint{line-height:1.35;text-align:right;font-size:10.5px}.srow .hint span{display:block;white-space:nowrap}
 .navrow2{display:flex;gap:10px;margin-top:10px}.navrow2 button.big{flex:1;height:52px}
 #scenes{padding:2px 0 6px}
+#msBtn.on{background:var(--acc);color:#1c1c1e;font-weight:600}
+#msbar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:13px;color:var(--ink)}#msbar span{min-width:84px;text-align:center}#msbar button{padding:6px 14px;font-size:13px}
 [hidden]{display:none!important}
 p.note{font-size:12px;color:var(--mut)}</style></head><body>
 <div id="home"></div><div id="editor" hidden><header><button id="back" class="ib" aria-label="作品一覧へ" title="作品一覧へ"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><input id="song" placeholder="曲名"><button id="savepng" class="ib" aria-label="PDFで保存" title="PDFで保存"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 3v12M7 10l5 5 5-5"/></svg><small>保存</small></button><button id="exp" class="ib" aria-label="共有" title="共有"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/><path d="M12 15V3M8 7l4-4 4 4"/></svg><small>共有</small></button><button id="imp" class="ib" aria-label="データを開く" title="データを開く"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><small>開く</small></button><button id="playBtn" class="main">▶ 再生</button></header>
@@ -69,7 +71,8 @@ p.note{font-size:12px;color:var(--mut)}</style></head><body>
   <div class="row srow"><button id="addS">＋追加</button><button id="dupS">複製</button><button id="delS">削除</button><button id="doneS" class="main" hidden>完了</button><button id="renS" hidden>名前変更</button><span class="hint" id="hintS"><span>2回タップで名前変更</span><span>長押しで並べ替え</span></span></div>
   <div class="navrow2"><button id="prev2" class="big" aria-label="前のフォーメーションへ"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next2" class="big" aria-label="次のフォーメーションへ"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
  <div class="card" style="margin-top:10px"><div class="zoom"><div><button id="undo" title="元に戻す" aria-label="元に戻す"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" title="やり直す" aria-label="やり直す"><svg style="transform:scaleX(-1)" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div><div><button id="zo">－</button><span id="zl">100%</span><button id="zi">＋</button><button id="zr">全体</button></div></div><div id="box" style="margin-top:8px"><svg id="stage"></svg></div><div class="navrow"><div id="coord">メンバーをタップして選択</div></div>
-  <div class="row" style="justify-content:center"><button id="flip">向き切替</button></div></div>
+  <div class="row" style="justify-content:center"><button id="msBtn" aria-pressed="false">複数選択</button><button id="flip">向き切替</button></div>
+  <div class="row" id="msbar" hidden><span id="msN">0人選択中</span><button id="msAll">全選択</button><button id="msDone" class="main">完了</button></div></div>
 </div>
 <div id="side">
  <div class="card"><h3>メンバー</h3><div id="dancers"></div><div class="row"><button id="addD" class="main">＋メンバー追加</button></div></div>
@@ -99,10 +102,15 @@ const saveDB=()=>localStorage.setItem(WKEY,JSON.stringify(DB));
 let CUR=null,S=null;const HIST={};
 function blank(name){return{song:name||'新しい作品',w:8,d:6,dur:1.2,view:'dancer',dancers:[],cur:0,scenes:[{name:'フォーメーション1',pos:{}}]}}
 let sel=null,playing=false;
+let MM=false,MSEL=new Set(),MQ=null;
+const isSel=id=>MM?MSEL.has(id):sel===id;
+function pruneSel(){if(!S)return;const ok=new Set(S.dancers.map(d=>d.id));for(const id of [...MSEL])if(!ok.has(id))MSEL.delete(id);if(sel&&!ok.has(sel))sel=null}
+function updMs(){const b=$('msBtn');if(!b)return;b.classList.toggle('on',MM);b.setAttribute('aria-pressed',MM?'true':'false');$('msbar').hidden=!MM;$('msN').textContent=MSEL.size+'人選択中'}
+function selChanged(){render();renderDancers()}
 let US=[],RS=[],LAST=null;
 const snapS=()=>{const o=JSON.parse(JSON.stringify(S));return JSON.stringify(o)};
-const save=()=>{const j=snapS(),changed=LAST!==null&&j!==LAST;if(changed){US.push(LAST);if(US.length>100)US.shift();RS=[]}LAST=j;if(CUR){CUR.data=S;if(changed)CUR.updated=Date.now();saveDB()}if(window.$&&$('undo')){$('undo').disabled=!US.length;$('redo').disabled=!RS.length}};
-function hist(from,to){if(!from.length)return;to.push(LAST);LAST=from.pop();S=JSON.parse(LAST);if(!S.dancers.some(d=>d.id===sel))sel=null;all()}
+const save=()=>{const j=snapS(),changed=LAST!==null&&j!==LAST;if(changed){US.push(LAST);if(US.length>100)US.shift();RS=[]}LAST=j;if(CUR){CUR.data=S;if(changed)CUR.updated=Date.now();saveDB()}if($('undo')){$('undo').disabled=!US.length;$('redo').disabled=!RS.length}};
+function hist(from,to){if(!from.length)return;to.push(LAST);LAST=from.pop();S=JSON.parse(LAST);if(!S.dancers.some(d=>d.id===sel))sel=null;pruneSel();all()}
 const DIVN=()=>[1,2,4,8].includes(+S.div)?+S.div:4;const snap=v=>Math.round(v*DIVN())/DIVN();
 const fmt=v=>{v=Math.abs(v);return(+v.toFixed(3)).toString()};
 const sc=()=>S.scenes[S.cur];
@@ -126,16 +134,19 @@ function render(){
  g+=`<g stroke="#9a9aa0" stroke-width="2"><line x1="${cx}" y1="${T-t}" x2="${cx}" y2="${T+t}"/><line x1="${cx}" y1="${B-t}" x2="${cx}" y2="${B+t}"/><line x1="${L-t}" y1="${cy}" x2="${L+t}" y2="${cy}"/><line x1="${R-t}" y1="${cy}" x2="${R+t}" y2="${cy}"/>`;
  g+=`<line x1="${cx-7}" y1="${cy-7}" x2="${cx+7}" y2="${cy+7}"/><line x1="${cx+7}" y1="${cy-7}" x2="${cx-7}" y2="${cy+7}"/></g>`;
  g+=`<text x="${cx}" y="${aud?B+32:T-20}" text-anchor="middle" font-size="${15*k}" font-weight="600" fill="#ececee">観客</text><text x="${cx}" y="${aud?T-20:B+32}" text-anchor="middle" font-size="${14*k}" fill="#9a9aa0">舞台裏</text>`;
- g+=`<text x="${R}" y="${aud?B+32:T-20}" text-anchor="end" font-size="12" fill="#77777d">${aud?'客席から見た図':'踊る人目線'}</text>`;
- S.dancers.forEach(d=>{const p=sc().pos[d.id];if(!p)return;const[x,y]=toPx(p.x,p.y),on=sel===d.id;
+  g+=`<text x="${R}" y="${aud?B+32:T-20}" text-anchor="end" font-size="12" fill="#77777d">${aud?'客席から見た図':'踊る人目線'}</text>`;
+ S.dancers.forEach(d=>{const p=sc().pos[d.id];if(!p)return;const[x,y]=toPx(p.x,p.y),on=isSel(d.id);
   g+=`<g class="dn" data-id="${d.id}" style="cursor:grab"><circle cx="${x}" cy="${y}" r="${24*k}" fill="transparent"/>${on?`<circle cx="${x}" cy="${y}" r="${17*k}" fill="none" stroke="#ececee" stroke-width="2.5"/>`:''}<circle cx="${x}" cy="${y}" r="${13*k}" fill="${d.color}"/><text x="${x}" y="${y+3.5*k}" text-anchor="middle" font-size="${9.5*k}" font-weight="700" fill="#fff" pointer-events="none">${esc(d.name.slice(0,2))}</text><text x="${x}" y="${y+27*k}" text-anchor="middle" font-size="${10*k}" fill="#c8c8cc" pointer-events="none">${esc(d.name.slice(0,4))}</text></g>`});
+  if(MQ){const a=Math.min(MQ.x0,MQ.x1),b=Math.min(MQ.y0,MQ.y1);g+=`<rect x="${a}" y="${b}" width="${Math.abs(MQ.x1-MQ.x0)}" height="${Math.abs(MQ.y1-MQ.y0)}" fill="#ececee" fill-opacity=".08" stroke="#c8c8cc" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>`}
  svg.innerHTML=g;
- $('coord').textContent=sel&&sc().pos[sel]?`${S.dancers.find(d=>d.id===sel).name}：${posText(sc().pos[sel])}`:'メンバーをタップして選択';
+ if(MM){const n=MSEL.size,one=[...MSEL][0];$('coord').textContent=!n?'メンバーをタップか、囲んで選択':n===1&&sc().pos[one]?`${S.dancers.find(d=>d.id===one).name}：${posText(sc().pos[one])}`:n+'人選択中：選んだメンバーをドラッグでまとめて移動'}
+ else $('coord').textContent=sel&&sc().pos[sel]?`${S.dancers.find(d=>d.id===sel).name}：${posText(sc().pos[sel])}`:'メンバーをタップして選択';
+ pruneSel();updMs();
  if($('prev2')){$('prev2').disabled=S.cur<=0;$('next2').disabled=S.cur>=S.scenes.length-1}if($('undo')){$('undo').disabled=!US.length;$('redo').disabled=!RS.length}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderScenes(){$('scenes').innerHTML=S.scenes.map((s,i)=>`<div class="scene ${i===S.cur?'on':''}" data-i="${i}">${i+1}. ${esc(s.name)}</div>`).join('')}
-function renderDancers(){$('dancers').innerHTML=S.dancers.map(d=>`<div class="dl ${sel===d.id?'sel':''}" data-id="${d.id}"><input type="color" value="${d.color}"><input type="text" value="${esc(d.name)}"><button class="del">✕</button></div>`).join('')}
+function renderDancers(){$('dancers').innerHTML=S.dancers.map(d=>`<div class="dl ${isSel(d.id)?'sel':''}" data-id="${d.id}"><input type="color" value="${d.color}"><input type="text" value="${esc(d.name)}"><button class="del">✕</button></div>`).join('')}
 function all(){render();renderScenes();renderDancers();$('song').value=S.song||'';fix(S);for(const k in LIM){const L=LIM[k],o=$(L.id);o.textContent=k==='dur'?S[k].toFixed(1)+'秒':S[k];o.parentNode.children[0].disabled=S[k]<=L.mn;o.parentNode.children[2].disabled=S[k]>=L.mx}$('div').value=DIVN();save()}
 // drag / pan / pinch
 let drag=null;const svg=$('stage'),box=$('box'),pts=new Map();let pinch=null,pan=null;
@@ -144,17 +155,43 @@ function setZoom(z,cx,cy){z=Math.max(1,Math.min(4,z));const r=box.getBoundingCli
  const fx=(box.scrollLeft+cx-r.left)/(svg.clientWidth||1),fy=(box.scrollTop+cy-r.top)/(svg.clientHeight||1);Z=z;svg.style.width=(100*Z)+'%';render();svg.style.maxHeight=Z>1?'none':'calc(100vh - 200px)';
  box.scrollLeft=fx*svg.clientWidth-(cx-r.left);box.scrollTop=fy*svg.clientHeight-(cy-r.top);$('zl').textContent=Math.round(Z*100)+'%'}
 const dist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+let GD=null,MT=null;
+const grpIds=()=>[...MSEL].filter(id=>sc().pos[id]);
 svg.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});svg.setPointerCapture(e.pointerId);e.preventDefault();
- if(pts.size===2){drag=null;pan=null;const[a,b]=[...pts.values()];pinch={d:dist(),z:Z};return}
+ if(pts.size===2){drag=null;pan=null;GD=null;MT=null;if(MQ){MQ=null;render()}const[a,b]=[...pts.values()];pinch={d:dist(),z:Z};return}
  if(playing)return;const g=e.target.closest('.dn');
- if(!g){pan={x:e.clientX,y:e.clientY,sl:box.scrollLeft,st:box.scrollTop,moved:false};return}
- sel=g.dataset.id;drag=sel;render();renderDancers()});
+ if(e.shiftKey&&e.pointerType==='mouse'){if(!g)return;const id=g.dataset.id;if(!MM){MM=true;MSEL.clear();if(sel)MSEL.add(sel)}MSEL.has(id)?MSEL.delete(id):MSEL.add(id);selChanged();return}
+ if(!g){if(MM){const[x,y]=svgPt(e);MQ={x0:x,y0:y,x1:x,y1:y,moved:false};return}
+  pan={x:e.clientX,y:e.clientY,sl:box.scrollLeft,st:box.scrollTop,moved:false};return}
+ const id=g.dataset.id;
+ if(MM){MT={id,x:e.clientX,y:e.clientY,p:JSON.stringify(sc().pos)};
+  if(MSEL.has(id)&&grpIds().length>=2){const o={};grpIds().forEach(k=>{const p=sc().pos[k];o[k]={x:p.x,y:p.y}});GD={id,o,s:fromPx(...svgPt(e))}}
+  else drag=id;
+  return}
+ sel=id;drag=sel;render();renderDancers()});
+function groupMove(e){const[cx,cy]=fromPx(...svgPt(e));let dx=snap(cx-GD.s[0]),dy=snap(cy-GD.s[1]);
+ const X=S.w/2+WING,Y=S.d/2,ps=Object.values(GD.o),mn=f=>Math.min(...ps.map(f)),mx=f=>Math.max(...ps.map(f));
+ dx=Math.max(-X-mn(p=>p.x),Math.min(X-mx(p=>p.x),dx));dy=Math.max(-Y-mn(p=>p.y),Math.min(Y-mx(p=>p.y),dy));
+ dx=Math.round(dx*1000)/1000;dy=Math.round(dy*1000)/1000;let ch=false;
+ for(const k in GD.o){const p=sc().pos[k];if(!p)continue;const nx=Math.round((GD.o[k].x+dx)*1000)/1000,ny=Math.round((GD.o[k].y+dy)*1000)/1000;if(p.x!==nx||p.y!==ny){p.x=nx;p.y=ny;ch=true}}
+ if(ch)render()}
 svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&pts.size===2){const[a,b]=[...pts.values()];setZoom(pinch.z*dist()/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2);return}
+ if(MQ){const[x,y]=svgPt(e);MQ.x1=x;MQ.y1=y;if(Math.abs(x-MQ.x0)+Math.abs(y-MQ.y0)>6)MQ.moved=true;if(MQ.moved)render();return}
  if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)pan.moved=true;box.scrollLeft=pan.sl-dx;box.scrollTop=pan.st-dy;return}
+ if(MT&&Math.hypot(e.clientX-MT.x,e.clientY-MT.y)>6)MT.moved=true;
+ if(GD){groupMove(e);return}
  if(!drag)return;let[x,y]=fromPx(...svgPt(e));x=Math.max(-S.w/2-WING,Math.min(S.w/2+WING,snap(x)));y=Math.max(-S.d/2,Math.min(S.d/2,snap(y)));
- const p=sc().pos[drag];if(p.x!==x||p.y!==y){p.x=x;p.y=y;render()}});
-const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pan&&!pan.moved&&!pts.size){sel=null;render();renderDancers()}if(!pts.size)pan=null;if(drag){drag=null;save()}};
+ const p=sc().pos[drag];if(p&&(p.x!==x||p.y!==y)){p.x=x;p.y=y;render()}});
+const end=e=>{const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+ if(MQ){const q=MQ;MQ=null;if(e.type!=='pointercancel'){if(q.moved){const a=Math.min(q.x0,q.x1),b=Math.max(q.x0,q.x1),c=Math.min(q.y0,q.y1),d=Math.max(q.y0,q.y1);MSEL.clear();
+   S.dancers.forEach(dd=>{const p=sc().pos[dd.id];if(!p)return;const[x,y]=toPx(p.x,p.y);if(x>=a&&x<=b&&y>=c&&y<=d)MSEL.add(dd.id)})}else MSEL.clear()}
+  selChanged();return}
+ if(MT){const m=MT;MT=null;const wasDrag=!!GD||!!drag;GD=null;
+  if(e.type!=='pointercancel'&&!m.moved&&m.p===JSON.stringify(sc().pos)){MSEL.has(m.id)?MSEL.delete(m.id):MSEL.add(m.id)}
+  else if(!MSEL.has(m.id)){MSEL.clear();MSEL.add(m.id)}
+  drag=null;selChanged();if(wasDrag)save();return}
+ if(pan&&!pan.moved&&!pts.size&&had){sel=null;render();renderDancers()}if(!pts.size)pan=null;if(drag){drag=null;save()}};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 box.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZoom(Z*(e.deltaY<0?1.1:0.9),e.clientX,e.clientY)}},{passive:false});
 const ZS=[1,1.25,1.5,2,2.5,3,4];$('zi').onclick=()=>setZoom(ZS.find(v=>v>Z+.001)??4);$('zo').onclick=()=>setZoom([...ZS].reverse().find(v=>v<Z-.001)??1);$('zr').onclick=()=>setZoom(1);
@@ -163,8 +200,8 @@ const ZS=[1,1.25,1.5,2,2.5,3,4];$('zi').onclick=()=>setZoom(ZS.find(v=>v>Z+.001)
 $('dancers').addEventListener('input',e=>{const id=e.target.closest('.dl').dataset.id,d=S.dancers.find(x=>x.id===id);
  if(e.target.type==='color')d.color=e.target.value;else d.name=e.target.value;render();save()});
 $('dancers').addEventListener('click',e=>{const row=e.target.closest('.dl');if(!row)return;const id=row.dataset.id;
- if(e.target.classList.contains('del')){if(!confirm('このメンバーを削除しますか？'))return;S.dancers=S.dancers.filter(d=>d.id!==id);S.scenes.forEach(s=>delete s.pos[id]);if(sel===id)sel=null;all();return}
- if(e.target.tagName!=='INPUT'){sel=id;render();renderDancers()}});
+ if(e.target.classList.contains('del')){if(!confirm('このメンバーを削除しますか？'))return;S.dancers=S.dancers.filter(d=>d.id!==id);S.scenes.forEach(s=>delete s.pos[id]);MSEL.delete(id);if(sel===id)sel=null;all();return}
+ if(e.target.tagName!=='INPUT'){if(MM){MSEL.has(id)?MSEL.delete(id):MSEL.add(id)}else sel=id;render();renderDancers()}});
 $('addD').onclick=()=>{const id='d'+Date.now(),n=S.dancers.length;S.dancers.push({id,name:'メンバー'+(n+1),color:COLORS[n%COLORS.length]});
  S.scenes.forEach(s=>s.pos[id]={x:0,y:0});sel=id;all()};
 // scenes
@@ -294,6 +331,9 @@ $('savepng').onclick=async()=>{if($('pdfov'))return;let blob;toast('PDFを作っ
  ov.querySelector('#pdfsave').onclick=()=>{let ok=false;if(f&&navigator.canShare&&navigator.share){try{ok=navigator.canShare({files:[f]})}catch(_){}}
   if(ok){navigator.share({files:[f],title:nm}).then(()=>{toast('保存したよ');close()},e=>{if(e&&e.name!=='AbortError')toast('保存できなかった…')});return}
   try{dl(blob,nm);toast('保存したよ');close()}catch(_){toast('保存できなかった…')}}};
+$('msBtn').onclick=()=>{if(MM){MM=false;if(MSEL.size===1)sel=[...MSEL][0];else if(MSEL.size>1)sel=null;MSEL.clear()}else{MM=true;MSEL.clear();if(sel)MSEL.add(sel)}selChanged()};
+$('msAll').onclick=()=>{S.dancers.forEach(d=>{if(sc().pos[d.id])MSEL.add(d.id)});selChanged()};
+$('msDone').onclick=()=>$('msBtn').click();
 $('undo').onclick=()=>hist(US,RS);$('redo').onclick=()=>hist(RS,US);
 addEventListener('resize',()=>{if(CUR)render()});
 function ago(t){const m=(Date.now()-t)/6e4;if(m<1)return'たった今';if(m<60)return Math.floor(m)+'分前';const h=m/60;if(h<24)return Math.floor(h)+'時間前';const d=h/24;if(d<30)return Math.floor(d)+'日前';const mo=d/30;if(mo<12)return Math.floor(mo)+'か月前';return Math.floor(mo/12)+'年前'}
@@ -328,7 +368,7 @@ function menu(id){const w=DB.works.find(x=>x.id===id);const p=document.createEle
   saveDB();if(a!=='open')renderHome()};document.body.appendChild(p)}
 function openWork(id){const w=DB.works.find(x=>x.id===id);if(!w)return;setEdit(false);if(CUR)HIST[CUR.id]={US,RS};
  CUR=w;S=fix(w.data);if(!S.scenes.length)S.scenes.push({name:'フォーメーション1',pos:{}});S.cur=Math.min(S.cur||0,S.scenes.length-1);
- const h=HIST[id]||{US:[],RS:[]};US=h.US;RS=h.RS;LAST=null;sel=null;Z=1;
+ const h=HIST[id]||{US:[],RS:[]};US=h.US;RS=h.RS;LAST=null;sel=null;MM=false;MSEL.clear();MQ=null;Z=1;
  $('home').hidden=true;$('editor').hidden=false;setZoom(1);all();scrollTo(0,0)}
 $('back').onclick=()=>{if(CUR)HIST[CUR.id]={US,RS};showHome()};
 showHome();svg.style.maxHeight='calc(100vh - 200px)';checkLink();
